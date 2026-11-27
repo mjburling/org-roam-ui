@@ -37,6 +37,8 @@
 (require 'org-roam)
 (require 'websocket)
 (require 'org-roam-dailies)
+(require 'org-element)
+(require 'ob-core)
 
 (defgroup org-roam-ui nil
   "UI in Org-roam."
@@ -97,6 +99,21 @@ E.g. '((bg . \"#1E2029\")
 (defcustom org-roam-ui-update-on-save t
   "If true, `org-roam-ui' will send new data when you save an `org-roam' buffer.
 This can lead to some jank."
+  :group 'org-roam-ui
+  :type 'boolean)
+
+(defcustom org-roam-ui-respect-src-exports nil
+  "Whether note previews honor source block :exports header arguments.
+When non-nil, show code, saved results, both, or neither according to
+each block's effective :exports value. File and inherited heading
+properties, language defaults, and affiliated headers are respected.
+Only saved results are used; code and Lisp header values are never
+evaluated. Applies to #+begin_src blocks, not inline source
+blocks nor #+call lines.
+
+The default nil preserves the original, unfiltered previews. With
+this option enabled, Org's usual default of :exports code hides
+results for blocks without an explicit :exports setting."
   :group 'org-roam-ui
   :type 'boolean)
 
@@ -276,6 +293,71 @@ TODO: Be able to delete individual nodes."
   (org-roam-ui-follow-mode -1)
   (message "Connection with org-roam-ui closed."))
 
+(defun org-roam-ui--src-block-result-p (block)
+  "Return non-nil if BLOCK is part of a saved Babel result."
+  (let ((element block) result)
+    (while (and element (not result))
+      (setq result (org-element-property :results element)
+            element (org-element-property :parent element)))
+    result))
+
+(defun org-roam-ui--filter-src-blocks ()
+  "Apply source block :exports settings to the accessible preview text.
+Call only in a temporary Org buffer. Read header arguments in the
+full file, so heading previews inherit their original context.
+Never evaluate source blocks, variables, or Lisp header values."
+  (save-excursion
+    (let ((begin (point-min))
+          (end (point-max))
+          (blocks (org-element-map (org-element-parse-buffer)
+                      'src-block #'identity))
+          edits)
+      (save-restriction
+        (widen)
+        ;; `org-roam-with-temp-buffer' only inserts the file after enabling
+        ;; Org mode, so we explicitly initialize its file-level properties.
+        (org-set-regexps-and-options)
+        ;; Collect all edits before changing positions. Named results may
+        ;; precede their source block or be separated by other blocks.
+        (dolist (block blocks)
+          (unless (org-roam-ui--src-block-result-p block)
+            (goto-char (org-element-property :post-affiliated block))
+            (let* ((info (org-babel-get-src-block-info t block))
+                   (exports (or (cdr (assq :exports (nth 2 info))) "code"))
+                   (result (org-babel-where-is-src-block-result nil info)))
+              (when result
+                (save-excursion
+                  (goto-char result)
+                  (let* ((element (org-element-at-point))
+                         (result-begin (org-element-property :begin element))
+                         (result-end (progn (forward-line)
+                                            (org-babel-result-end))))
+                    ;; A named result outside a heading preview stays outside
+                    ;; it, just as it does with unfiltered node previews.
+                    (when (and (>= result-begin begin) (<= result-end end))
+                      (cond
+                       ((member exports '("code" "none"))
+                        (push (list result-begin result-end "") edits))
+                       ((and (equal exports "results")
+                             (nth 4 info)
+                             (not (org-element-property :name element)))
+                        ;; Keep a named block's name on its retained results.
+                        ;; An explicit result name wins.
+                        (goto-char result)
+                        (push (list result result
+                                    (concat (make-string (current-indentation) ?\s)
+                                            "#+name: " (nth 4 info) "\n"))
+                              edits)))))))
+              (when (member exports '("results" "none"))
+                (push (list (org-element-property :begin block)
+                            (org-element-property :end block) "")
+                      edits)))))
+        (dolist (edit (sort (delete-dups edits)
+                           (lambda (a b) (> (car a) (car b)))))
+          (goto-char (nth 0 edit))
+          (delete-region (nth 0 edit) (nth 1 edit))
+          (insert (nth 2 edit)))))))
+
 (defun org-roam-ui--get-text (id)
   "Retrieve the text from org-node ID."
   (let*
@@ -288,6 +370,9 @@ TODO: Be able to delete individual nodes."
         ;; Heading nodes have level 1 and greater.
         (goto-char (org-roam-node-point node))
         (org-narrow-to-element))
+      ;; Maintain backward compatability where block :exports settings ignored
+      (when org-roam-ui-respect-src-exports
+        (org-roam-ui--filter-src-blocks))
       (buffer-substring-no-properties (buffer-end -1) (buffer-end 1)))))
 
 (defun org-roam-ui--send-text (id ws)

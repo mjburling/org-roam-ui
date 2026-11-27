@@ -166,6 +166,24 @@ We plan to make updates to the graph happen smoothly, at the moment it is only p
 (setq org-roam-ui-update-on-save nil)
 ```
 
+#### Source block previews
+
+To respect Org source blocks' `:exports` header argument in note previews, enable:
+
+```emacs-lisp
+(setq org-roam-ui-respect-src-exports t)
+```
+
+The values `code`, `results`, `both`, and `none` show the source, saved results,
+both, or neither. For example, `:exports results` displays a saved PlantUML image
+without its source block. File and inherited heading properties also apply.
+
+This option defaults to `nil`, preserving existing previews. When enabled,
+Org's default `:exports code` applies to blocks without an explicit setting.
+Only the temporary preview text is filtered; note files are unchanged and no
+code or Lisp header values are evaluated. Inline source blocks and `#+call`
+lines keep their existing behavior. Reload the preview after changing the option.
+
 #### Theme
 
 Org-Roam-UI can sync your Emacs theme! This is the default behavior, to disable it do
