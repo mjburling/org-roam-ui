@@ -37,6 +37,8 @@ import { OrgRoamLink, OrgRoamNode } from '../api'
 import { toString } from 'hast-util-to-string'
 import { Box, chakra } from '@chakra-ui/react'
 import { normalizeLinkEnds } from './normalizeLinkEnds'
+import quoteAlerts from './quoteAlerts'
+import { QuoteAlert } from '../components/Sidebar/QuoteAlert'
 
 export interface ProcessedOrgProps {
   nodeById: NodeById
@@ -84,6 +86,7 @@ export const ProcessedOrg = (props: ProcessedOrgProps) => {
     })
     .use(uniorgSlug)
     .use(uniorg2rehype, { useSections: true })
+    .use(quoteAlerts)
 
   const nodesInNote =
     linksByNodeId[previewNode?.id!]?.reduce((acc: NodeById, link: OrgRoamLink) => {
@@ -144,6 +147,7 @@ export const ProcessedOrg = (props: ProcessedOrgProps) => {
           createElement: React.createElement,
           // eslint-disable-next-line react/display-name
           components: {
+            'org-roam-alert': QuoteAlert,
             a: ({ children, href }) => {
               return (
                 <PreviewLink

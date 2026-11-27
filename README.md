@@ -166,6 +166,34 @@ We plan to make updates to the graph happen smoothly, at the moment it is only p
 (setq org-roam-ui-update-on-save nil)
 ```
 
+#### Quote alerts
+
+Org quote can display [GitHub-style alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) when their first content line
+contains a _marker_ as exactly one of `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or
+`[!CAUTION]`:
+
+```org
+#+begin_quote
+[!NOTE]
+Useful information with *Org emphasis* and [[https://orgmode.org][links]].
+#+end_quote
+```
+
+The marker becomes a labeled icon and colored border. The body maintains its normal
+Org formatting using the current theme. Ordinary quotes and unrecognized
+markers retain their existing appearance. Markers are case-sensitive and must
+occupy their own line. Alerts inside lists, quotes, or other blocks are not
+recognized; quotes beneath headings are supported. This extension applies to
+Org notes, not Markdown notes nor literal source/example blocks. To display a
+marker literally at the start of a quote, use Org verbatim markup `=[!NOTE]=`:
+
+```org
+#+begin_quote
+=[!NOTE]=
+A sample quote immediately preceded by the literal: [!NOTE]
+#+end_quote
+```
+
 #### Theme
 
 Org-Roam-UI can sync your Emacs theme! This is the default behavior, to disable it do
