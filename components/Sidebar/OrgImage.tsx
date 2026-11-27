@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import path from 'path'
 import { Container } from '@chakra-ui/react'
+import { serverUrl } from '../../util/server'
 //import '../../../public/placeholder.png'
 
 export interface OrgImageProps {
@@ -27,9 +28,6 @@ export const OrgImage = (props: OrgImageProps) => {
   const dumbLoader = ({ src, width, quality }: { [key: string]: string | number }) => {
     return `${src}`
   }
-  const homeLoader = ({ src, width, quality }: { [key: string]: string | number }) => {
-    return `http://localhost:35901/img/${src}`
-  }
 
   if (src.replaceAll(/(http)?.*/g, '$1')) {
     console.log(src.replaceAll(/(http)?.*/g, '$1'))
@@ -47,7 +45,7 @@ export const OrgImage = (props: OrgImageProps) => {
 
   return (
     <Container my={4} position="relative">
-      <img alt="Wow, an image." src={`http://localhost:35901/img/${encodedPath}`} />
+      <img alt="Wow, an image." src={serverUrl(`/img/${encodedPath}`)} />
     </Container>
   )
 }

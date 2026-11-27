@@ -100,7 +100,18 @@ We recommend only loading org-roam-ui after loading org(-roam) as starting the s
 ## Usage
 
 Use `M-x org-roam-ui-mode RET` to enable the global mode.
-It will start a web server on http://127.0.0.1:35901/ and connect to it via a WebSocket for real-time updates.
+By default, enabling this mode starts an HTTP server at http://127.0.0.1:35901/ and a WebSocket server on port `35903` for real-time updates.
+Both ports are configurable and can be set before enabling the mode:
+
+```emacs-lisp
+(setq org-roam-ui-port 36001
+      org-roam-ui-ws-port 36003)
+```
+
+If the mode is already running, restart by toggling `M-x org-roam-ui-mode` twice to disable and re-enable after changing either port.
+Then use `M-x org-roam-ui-open` to open the current HTTP address.
+Notes and images use the page's origin.
+The frontend discovers the running WebSocket port from `/config`, on connection and reconnection. WebSocket connections remain local to the machine where Emacs is running.
 
 ### Commands
 
@@ -367,15 +378,29 @@ For other feedback, please go to the [feedback discussion](https://github.com/or
 ## Contribute 💪
 
 The best way to support the continued development of org-roam-ui is to get involved yourself!
-To get started, simply
+To get started, enable `org-roam-ui-mode` in Emacs then simply:
 
 ```bash
 git clone https://github.com/org-roam/org-roam-ui
+cd org-roam-ui
 yarn
 yarn dev
 ```
 
-and a development server will be lauched on `localhost:3000`.
+By default, `yarn dev` starts the Next.js frontend development server at http://localhost:3000/.
+Open this address while developing.
+In development mode, the frontend connects to the separate Emacs HTTP server at http://localhost:35901/ by default.
+Its WebSocket port is discovered automatically.
+
+For a custom Emacs HTTP address, override the development default:
+
+```bash
+NEXT_PUBLIC_ORG_ROAM_UI_URL=http://localhost:36001 yarn dev
+```
+
+The override applies to both HTTP requests and WebSocket discovery.
+Restart the development server after changing it.
+Production builds use the page's origin by default; leave `NEXT_PUBLIC_ORG_ROAM_UI_URL` unset when building the installed UI with `yarn build` and `yarn export`, so the exported files follow the address served by Emacs.
 
 [GitHub Community Guidelines
 ](https://docs.github.com/en/github/site-policy/github-community-guidelines) apply.

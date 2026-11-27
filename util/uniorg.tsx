@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { LinksByNodeId, NodeByCite, NodeById } from '../pages/index'
 import { ProcessedOrg } from './processOrg'
+import { serverUrl } from './server'
 
 export interface UniOrgProps {
   nodeById: NodeById
@@ -37,7 +38,7 @@ export const UniOrg = (props: UniOrgProps) => {
 
   const id = encodeURIComponent(encodeURIComponent(previewNode.id))
   useEffect(() => {
-    fetch(`http://localhost:35901/node/${id}`)
+    fetch(serverUrl(`/node/${id}`))
       .then((res) => {
         return res.text()
       })

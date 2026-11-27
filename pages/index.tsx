@@ -32,6 +32,7 @@ import type {
 import { BiNetworkChart } from 'react-icons/bi'
 import { BsReverseLayoutSidebarInsetReverse } from 'react-icons/bs'
 import ReconnectingWebSocket from 'reconnecting-websocket'
+import { webSocketUrl } from '../util/server'
 import SpriteText from 'three-spritetext'
 import useUndo from 'use-undo'
 import { OrgRoamGraphReponse, OrgRoamLink, OrgRoamNode } from '../api'
@@ -430,11 +431,13 @@ export function GraphPage() {
 
   useEffect(() => {
     // initialize websocket
-    WebSocketRef.current = new ReconnectingWebSocket('ws://localhost:35903')
-    WebSocketRef.current.addEventListener('open', () => {
+    const controller = new AbortController()
+    const socket = new ReconnectingWebSocket(() => webSocketUrl(controller.signal))
+    WebSocketRef.current = socket
+    socket.addEventListener('open', () => {
       console.log('Connection with Emacs established')
     })
-    WebSocketRef.current.addEventListener('message', (event: any) => {
+    socket.addEventListener('message', (event: any) => {
       const bh = behaviorRef.current
       const message = JSON.parse(event.data)
       switch (message.type) {
@@ -478,6 +481,11 @@ export function GraphPage() {
           }
       }
     })
+    return () => {
+      socket.close()
+      controller.abort()
+      WebSocketRef.current = null
+    }
   }, [])
 
   useEffect(() => {

@@ -56,10 +56,19 @@
   (expand-file-name "./out/" org-roam-ui-root-dir)
   "Directory containing org-roam-ui's web build.")
 
-;; TODO: make into defcustom
-(defvar org-roam-ui-port
+(defcustom org-roam-ui-port
   35901
-  "Port to serve the org-roam-ui interface.")
+  "Port to serve the org-roam-ui interface.
+Restart `org-roam-ui-mode' after changing this option."
+  :group 'org-roam-ui
+  :type 'integer)
+
+(defcustom org-roam-ui-ws-port
+  35903
+  "Port for the org-roam-ui WebSocket server.
+Restart `org-roam-ui-mode' after changing this option."
+  :group 'org-roam-ui
+  :type 'integer)
 
 (defcustom org-roam-ui-sync-theme t
   "If true, sync your current Emacs theme with `org-roam-ui'.
@@ -185,7 +194,7 @@ This serves the web-build and API over HTTP."
     (httpd-start)
     (setq org-roam-ui-ws-server
           (websocket-server
-           35903
+           org-roam-ui-ws-port
            :host 'local
            :on-open #'org-roam-ui--ws-on-open
            :on-message #'org-roam-ui--ws-on-message
@@ -297,6 +306,17 @@ TODO: Be able to delete individual nodes."
                          (json-encode
                           `((type . "orgText")
                             (data . ,text))))))
+
+(defservlet* config application/json ()
+  "Report the running WebSocket server's port to the frontend."
+  (if (process-live-p org-roam-ui-ws-server)
+      (progn
+        (insert (json-encode
+                 `((websocketPort . ,(process-contact org-roam-ui-ws-server :service)))))
+        (httpd-send-header t "application/json" 200
+                           :Access-Control-Allow-Origin "*" :Cache-Control "no-store"))
+    (httpd-send-header t "application/json" 503
+                       :Access-Control-Allow-Origin "*" :Cache-Control "no-store")))
 
 (defservlet* node/:id text/plain ()
   "Servlet for accessing node content."

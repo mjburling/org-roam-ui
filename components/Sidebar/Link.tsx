@@ -27,6 +27,7 @@ import 'katex/dist/katex.css'
 // import rehype2react from 'rehype-react'
 import { ThemeContext } from '../../util/themecontext'
 import { LinksByNodeId, NodeByCite, NodeById } from '../../pages'
+import { serverUrl } from '../../util/server'
 
 export interface LinkProps {
   href: any
@@ -151,7 +152,7 @@ export const PreviewLink = (props: LinkProps) => {
   const extraNoteStyle = outline ? outlineNoteStyle : viewerNoteStyle
   console.log(previewNode)
   const getText = () => {
-    fetch(`http://localhost:35901/node/${id}`)
+    fetch(serverUrl(`/node/${id}`))
       .then((res) => {
         return res.text()
       })
